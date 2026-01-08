@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, StyleSheet, SafeAreaView, Platform, StatusBar as RNStatusBar } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StatusBar as TerminalStatusBar, LiveFeed } from './src/components';
+import { StatusBar as TerminalStatusBar, LiveFeed, WatchlistModal, MarketPulse, CompNexus } from './src/components';
 import DataOrchestrator from './src/services/DataOrchestrator';
+import WatchlistService from './src/services/WatchlistService';
 import { getCachedSignals, setCachedSignals } from './src/utils/cache';
-import { Signal, StreamStatus } from './src/types';
+import { Signal, StreamStatus, WatchlistItem, FilterMode } from './src/types';
 
 const REFRESH_INTERVAL = 60000; // 1 minute
 
@@ -15,6 +16,18 @@ export default function App() {
     news: 'OFFLINE',
   });
   const [isLoading, setIsLoading] = useState(true);
+
+  // Watchlist state
+  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
+  const [filterMode, setFilterMode] = useState<FilterMode>('ALL');
+  const [watchlistModalVisible, setWatchlistModalVisible] = useState(false);
+  const [watchlistMatches, setWatchlistMatches] = useState<Map<string, string[]>>(new Map());
+
+  // Market Pulse state
+  const [showPulse, setShowPulse] = useState(false);
+
+  // Comp Nexus state
+  const [showComp, setShowComp] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -53,9 +66,29 @@ export default function App() {
     }
   }, []);
 
+  const loadWatchlist = useCallback(async () => {
+    const items = await WatchlistService.getWatchlist();
+    setWatchlist(items);
+  }, []);
+
+  const handleWatchlistChange = useCallback(async () => {
+    await loadWatchlist();
+  }, [loadWatchlist]);
+
+  const handleFilterToggle = useCallback(() => {
+    setFilterMode((prev) => (prev === 'ALL' ? 'WATCHLIST' : 'ALL'));
+  }, []);
+
+  // Recompute matches when signals or watchlist change
   useEffect(() => {
-    // Instant-on: Load cached data first
+    const matches = WatchlistService.computeAllMatches(signals, watchlist);
+    setWatchlistMatches(matches);
+  }, [signals, watchlist]);
+
+  useEffect(() => {
+    // Instant-on: Load cached data and watchlist first
     loadCachedData();
+    loadWatchlist();
 
     // Then fetch fresh data
     fetchData();
@@ -64,15 +97,44 @@ export default function App() {
     const interval = setInterval(fetchData, REFRESH_INTERVAL);
 
     return () => clearInterval(interval);
-  }, [fetchData, loadCachedData]);
+  }, [fetchData, loadCachedData, loadWatchlist]);
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
       <View style={styles.content}>
-        <TerminalStatusBar signalCount={signals.length} status={status} isAuthenticated={DataOrchestrator.isAuthenticated()} />
-        <LiveFeed signals={signals} isLoading={isLoading} />
+        <TerminalStatusBar
+          signalCount={signals.length}
+          status={status}
+          isAuthenticated={DataOrchestrator.isAuthenticated()}
+          filterMode={filterMode}
+          watchlistMatchCount={watchlistMatches.size}
+          onFilterToggle={handleFilterToggle}
+          onWatchlistOpen={() => setWatchlistModalVisible(true)}
+          onPulseToggle={() => { setShowPulse(!showPulse); setShowComp(false); }}
+          showPulse={showPulse}
+          onCompToggle={() => { setShowComp(!showComp); setShowPulse(false); }}
+          showComp={showComp}
+        />
+        {showComp ? (
+          <CompNexus onClose={() => setShowComp(false)} />
+        ) : showPulse ? (
+          <MarketPulse signals={signals} onClose={() => setShowPulse(false)} />
+        ) : (
+          <LiveFeed
+            signals={signals}
+            isLoading={isLoading}
+            filterMode={filterMode}
+            watchlistMatches={watchlistMatches}
+          />
+        )}
       </View>
+      <WatchlistModal
+        visible={watchlistModalVisible}
+        onClose={() => setWatchlistModalVisible(false)}
+        watchlist={watchlist}
+        onWatchlistChange={handleWatchlistChange}
+      />
     </SafeAreaView>
   );
 }

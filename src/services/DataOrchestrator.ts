@@ -71,9 +71,9 @@ class DataOrchestrator {
       if (upperText.includes(hf.toUpperCase())) return 'HEDGE FUND';
     }
     for (const ib of INVESTMENT_BANKS) {
-      if (upperText.includes(ib.toUpperCase())) return 'INVESTMENT BANK';
+      if (upperText.includes(ib.toUpperCase())) return 'GENERAL';
     }
-    return 'INVESTMENT BANK';
+    return 'GENERAL';
   }
 
   // TWITTER STREAM - via Apify
@@ -175,7 +175,7 @@ class DataOrchestrator {
     return {
       id: `offline_${source}_${Date.now()}`,
       source,
-      sourceTag: source === 'TWITTER' ? 'INTEL' : 'INVESTMENT BANK',
+      sourceTag: source === 'TWITTER' ? 'INTEL' : 'GENERAL',
       priority: 'STANDARD',
       headline: `[SOURCE OFFLINE] ${source} stream unavailable`,
       timestamp: new Date(),

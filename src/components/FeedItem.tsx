@@ -26,7 +26,7 @@ const COLORS = {
 
 const TAG_COLORS: Record<SourceTag, string> = {
   'HEDGE FUND': COLORS.magenta,
-  'INVESTMENT BANK': COLORS.cyan,
+  'GENERAL': COLORS.cyan,
   'INTEL': COLORS.orange,
   'MOVE': COLORS.yellow,
 };

@@ -1,12 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Activity, ShieldCheck, ShieldOff, Zap } from 'lucide-react-native';
-import { StreamStatus } from '../types';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { Activity, ShieldCheck, ShieldOff, Zap, Star, List, BarChart3, DollarSign } from 'lucide-react-native';
+import { StreamStatus, FilterMode } from '../types';
 
 interface StatusBarProps {
   signalCount: number;
   status: StreamStatus;
   isAuthenticated: boolean;
+  filterMode: FilterMode;
+  watchlistMatchCount: number;
+  onFilterToggle: () => void;
+  onWatchlistOpen: () => void;
+  onPulseToggle: () => void;
+  showPulse: boolean;
+  onCompToggle: () => void;
+  showComp: boolean;
 }
 
 const COLORS = {
@@ -19,7 +27,19 @@ const COLORS = {
   magenta: '#FF00FF',
 };
 
-export const StatusBar: React.FC<StatusBarProps> = ({ signalCount, status, isAuthenticated }) => {
+export const StatusBar: React.FC<StatusBarProps> = ({
+  signalCount,
+  status,
+  isAuthenticated,
+  filterMode,
+  watchlistMatchCount,
+  onFilterToggle,
+  onWatchlistOpen,
+  onPulseToggle,
+  showPulse,
+  onCompToggle,
+  showComp,
+}) => {
   const [blink, setBlink] = useState(true);
 
   useEffect(() => {
@@ -29,6 +49,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({ signalCount, status, isAut
 
   const isLive = status.twitter === 'ONLINE' || status.news === 'ONLINE';
   const isHandshake = status.twitter === 'ONLINE' && status.news === 'ONLINE';
+  const isWatchlistMode = filterMode === 'WATCHLIST';
 
   return (
     <View style={styles.container}>
@@ -58,7 +79,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({ signalCount, status, isAut
         </View>
 
         <View style={styles.centerSection}>
-          <Text style={styles.title}>BONDSCOPE v2.0</Text>
+          <Text style={styles.title}>BONDSCOPE v2.1</Text>
           <View style={styles.streamStatus}>
             <Text style={styles.streamLabel}>TW:</Text>
             <View style={[styles.statusDot, { backgroundColor: status.twitter === 'ONLINE' ? COLORS.lime : COLORS.red }]} />
@@ -80,6 +101,41 @@ export const StatusBar: React.FC<StatusBarProps> = ({ signalCount, status, isAut
           </View>
           <Text style={styles.syncLabel}>SYNC</Text>
         </View>
+      </View>
+
+      {/* WATCHLIST CONTROLS */}
+      <View style={styles.watchlistBar}>
+        <Pressable style={styles.filterToggle} onPress={onFilterToggle}>
+          {isWatchlistMode ? (
+            <Star size={12} color={COLORS.lime} fill={COLORS.lime} />
+          ) : (
+            <List size={12} color={COLORS.dimGray} />
+          )}
+          <Text style={[styles.filterText, isWatchlistMode && styles.filterTextActive]}>
+            {isWatchlistMode ? 'WATCHLIST' : 'ALL'}
+          </Text>
+        </Pressable>
+
+        {watchlistMatchCount > 0 && (
+          <View style={styles.matchBadge}>
+            <Text style={styles.matchCount}>{watchlistMatchCount} MATCHES</Text>
+          </View>
+        )}
+
+        <Pressable style={[styles.pulseButton, showPulse && styles.pulseButtonActive]} onPress={onPulseToggle}>
+          <BarChart3 size={12} color={showPulse ? COLORS.magenta : COLORS.dimGray} />
+          <Text style={[styles.pulseButtonText, showPulse && styles.pulseButtonTextActive]}>PULSE</Text>
+        </Pressable>
+
+        <Pressable style={[styles.compButton, showComp && styles.compButtonActive]} onPress={onCompToggle}>
+          <DollarSign size={12} color={showComp ? COLORS.lime : COLORS.dimGray} />
+          <Text style={[styles.compButtonText, showComp && styles.compButtonTextActive]}>COMP</Text>
+        </Pressable>
+
+        <Pressable style={styles.watchlistButton} onPress={onWatchlistOpen}>
+          <Star size={12} color={COLORS.lime} />
+          <Text style={styles.watchlistButtonText}>EDIT</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -180,5 +236,105 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: '#696969',
     marginTop: 1,
+  },
+  watchlistBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#1a1a1a',
+    backgroundColor: '#050505',
+  },
+  filterToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  filterText: {
+    fontFamily: 'monospace',
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#696969',
+  },
+  filterTextActive: {
+    color: '#32CD32',
+  },
+  matchBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: '#0a1a0a',
+    borderWidth: 1,
+    borderColor: '#32CD32',
+  },
+  matchCount: {
+    fontFamily: 'monospace',
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#32CD32',
+  },
+  watchlistButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#32CD32',
+  },
+  watchlistButtonText: {
+    fontFamily: 'monospace',
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#32CD32',
+  },
+  pulseButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  pulseButtonActive: {
+    borderColor: '#FF00FF',
+    backgroundColor: '#1a0a1a',
+  },
+  pulseButtonText: {
+    fontFamily: 'monospace',
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#696969',
+  },
+  pulseButtonTextActive: {
+    color: '#FF00FF',
+  },
+  compButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  compButtonActive: {
+    borderColor: '#32CD32',
+    backgroundColor: '#0a1a0a',
+  },
+  compButtonText: {
+    fontFamily: 'monospace',
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#696969',
+  },
+  compButtonTextActive: {
+    color: '#32CD32',
   },
 });

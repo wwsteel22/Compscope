@@ -2,7 +2,7 @@ export type SignalSource = 'TWITTER' | 'NEWS';
 
 export type SignalPriority = 'BREAKING' | 'STANDARD';
 
-export type SourceTag = 'HEDGE FUND' | 'INVESTMENT BANK' | 'INTEL';
+export type SourceTag = 'HEDGE FUND' | 'GENERAL' | 'INTEL' | 'MOVE';
 
 export interface Signal {
   id: string;
@@ -39,3 +39,6 @@ export interface OrchestratorResult {
   signals: Signal[];
   status: StreamStatus;
 }
+
+// Re-export watchlist types
+export * from './watchlist';
