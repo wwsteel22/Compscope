@@ -1,15 +1,24 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
-import { Signal } from '../types';
+import { Signal, FilterMode } from '../types';
 import { FeedItem } from './FeedItem';
 
 interface LiveFeedProps {
   signals: Signal[];
   isLoading: boolean;
+  filterMode: FilterMode;
+  watchlistMatches: Map<string, string[]>;
 }
 
-export const LiveFeed: React.FC<LiveFeedProps> = ({ signals, isLoading }) => {
+export const LiveFeed: React.FC<LiveFeedProps> = ({ signals, isLoading, filterMode, watchlistMatches }) => {
+  const displayedSignals = useMemo(() => {
+    if (filterMode === 'WATCHLIST') {
+      return signals.filter((s) => watchlistMatches.has(s.id));
+    }
+    return signals;
+  }, [signals, filterMode, watchlistMatches]);
+
   if (isLoading && signals.length === 0) {
     return (
       <View style={styles.loadingContainer}>
@@ -19,20 +28,30 @@ export const LiveFeed: React.FC<LiveFeedProps> = ({ signals, isLoading }) => {
     );
   }
 
-  if (signals.length === 0) {
+  if (displayedSignals.length === 0) {
+    const isWatchlistEmpty = filterMode === 'WATCHLIST';
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyText}>NO SIGNALS</Text>
-        <Text style={styles.emptySubtext}>Awaiting data feed</Text>
+        <Text style={styles.emptyText}>{isWatchlistEmpty ? 'NO WATCHLIST MATCHES' : 'NO SIGNALS'}</Text>
+        <Text style={styles.emptySubtext}>
+          {isWatchlistEmpty ? 'Add items to your watchlist or switch to ALL' : 'Awaiting data feed'}
+        </Text>
       </View>
     );
   }
 
   return (
     <FlashList
-      data={signals}
-      renderItem={({ item }) => <FeedItem signal={item} />}
+      data={displayedSignals}
+      renderItem={({ item }) => (
+        <FeedItem
+          signal={item}
+          isWatchlisted={watchlistMatches.has(item.id)}
+          matchedTerms={watchlistMatches.get(item.id)}
+        />
+      )}
       keyExtractor={(item) => item.id}
+      estimatedItemSize={100}
       showsVerticalScrollIndicator={false}
       drawDistance={250}
     />

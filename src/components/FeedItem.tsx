@@ -3,9 +3,12 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import * as Linking from 'expo-linking';
 import { ExternalLink } from 'lucide-react-native';
 import { Signal, SourceTag } from '../types';
+import { WatchlistBadge } from './WatchlistBadge';
 
 interface FeedItemProps {
   signal: Signal;
+  isWatchlisted?: boolean;
+  matchedTerms?: string[];
 }
 
 const COLORS = {
@@ -18,15 +21,19 @@ const COLORS = {
   cyan: '#00FFFF',
   magenta: '#FF00FF',
   orange: '#FF8C00',
+  yellow: '#FFD700',
 };
 
 const TAG_COLORS: Record<SourceTag, string> = {
   'HEDGE FUND': COLORS.magenta,
   'INVESTMENT BANK': COLORS.cyan,
   'INTEL': COLORS.orange,
+  'MOVE': COLORS.yellow,
 };
 
 const formatTimestamp = (date: Date): string => {
+  if (!date || isNaN(date.getTime())) return '—';
+
   const now = new Date();
   const diff = now.getTime() - date.getTime();
   const minutes = Math.floor(diff / 60000);
@@ -39,7 +46,7 @@ const formatTimestamp = (date: Date): string => {
   return `${days}d`;
 };
 
-export const FeedItem: React.FC<FeedItemProps> = ({ signal }) => {
+export const FeedItem: React.FC<FeedItemProps> = ({ signal, isWatchlisted, matchedTerms }) => {
   const handleGoPress = async () => {
     if (signal.url) {
       await Linking.openURL(signal.url);
@@ -51,11 +58,17 @@ export const FeedItem: React.FC<FeedItemProps> = ({ signal }) => {
   const tagColor = TAG_COLORS[signal.sourceTag];
 
   return (
-    <View style={[styles.container, isBreaking && styles.breakingContainer, isOffline && styles.offlineContainer]}>
+    <View style={[
+      styles.container,
+      isBreaking && styles.breakingContainer,
+      isOffline && styles.offlineContainer,
+      isWatchlisted && styles.watchlistedContainer
+    ]}>
       <View style={styles.header}>
         <View style={styles.sourceInfo}>
           <Text style={[styles.sourceTag, { backgroundColor: tagColor }]}>{signal.sourceTag}</Text>
           {signal.author && <Text style={styles.authorText}>@{signal.author}</Text>}
+          {isWatchlisted && <WatchlistBadge matchedTerms={matchedTerms} />}
         </View>
         <View style={styles.metaInfo}>
           {isBreaking && <Text style={styles.breakingBadge}>BREAKING</Text>}
@@ -97,6 +110,10 @@ const styles = StyleSheet.create({
   offlineContainer: {
     borderLeftColor: COLORS.red,
     backgroundColor: '#1a0a0a',
+  },
+  watchlistedContainer: {
+    borderLeftColor: COLORS.lime,
+    backgroundColor: '#0a1a0a',
   },
   header: {
     flexDirection: 'row',

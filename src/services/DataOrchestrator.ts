@@ -7,8 +7,8 @@ import {
 import {
   fetchTwitterFeed,
   fetchNewsFeed,
+  fetchMovesFeed,
   isAuthenticated,
-  TRACKED_FIRMS,
   TWITTER_HANDLE,
   ApifyTweet,
   GNewsArticle,
@@ -17,9 +17,10 @@ import {
 // ═══════════════════════════════════════════════════════════════════════════════
 // CLASSIFICATION CONSTANTS
 // ═══════════════════════════════════════════════════════════════════════════════
-const HEDGE_FUNDS = ['Millennium', 'Citadel', 'Point72', 'Balyasny', 'Brevan Howard', 'Rokos', 'Capula'];
-const INVESTMENT_BANKS = ['Goldman Sachs', 'JP Morgan', 'Morgan Stanley', 'Barclays', 'Deutsche Bank', 'BNP Paribas', 'UBS', 'SocGen', 'HSBC'];
+const HEDGE_FUNDS = ['Millennium', 'Citadel', 'Point72', 'Balyasny', 'Brevan Howard', 'Rokos', 'Capula', 'Eisler', 'ExodusPoint', 'Schonfeld', 'BlueCrest', 'D.E. Shaw', 'Two Sigma', 'Bridgewater'];
+const INVESTMENT_BANKS = ['Goldman Sachs', 'JP Morgan', 'JPMorgan', 'Morgan Stanley', 'Barclays', 'Deutsche Bank', 'BNP Paribas', 'UBS', 'SocGen', 'HSBC', 'Citi', 'Bank of America', 'Credit Suisse', 'Nomura'];
 const BREAKING_KEYWORDS = ['BREAKING', 'ALERT', 'EXCLUSIVE', 'URGENT', 'JUST IN', 'FLASH'];
+const MOVE_KEYWORDS = ['hired', 'hires', 'joins', 'joined', 'leaves', 'left', 'exit', 'exits', 'poached', 'departed', 'departs', 'appointed', 'promoted', 'recruits', 'recruited', 'MD', 'managing director', 'head of', 'chief'];
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // DATA ORCHESTRATOR
@@ -55,8 +56,17 @@ class DataOrchestrator {
     return BREAKING_KEYWORDS.some((kw) => upperText.includes(kw)) ? 'BREAKING' : 'STANDARD';
   }
 
+  private isCareerMove(text: string): boolean {
+    const lowerText = (text ?? '').toLowerCase();
+    return MOVE_KEYWORDS.some((kw) => lowerText.includes(kw.toLowerCase()));
+  }
+
   private classifySource(text: string): SourceTag {
     const upperText = (text ?? '').toUpperCase();
+
+    // Check if it's a career move first
+    if (this.isCareerMove(text)) return 'MOVE';
+
     for (const hf of HEDGE_FUNDS) {
       if (upperText.includes(hf.toUpperCase())) return 'HEDGE FUND';
     }
@@ -87,7 +97,7 @@ class DataOrchestrator {
     }
   }
 
-  // NEWS STREAM - via GNews
+  // NEWS STREAM - via Yahoo Finance RSS
   private async fetchNewsStream(): Promise<Signal[]> {
     try {
       const articles = await fetchNewsFeed();
@@ -104,6 +114,27 @@ class DataOrchestrator {
       }));
     } catch (error) {
       console.error('[ORCHESTRATOR] News fetch failed:', error);
+      return [];
+    }
+  }
+
+  // MOVES STREAM - via eFinancialCareers RSS (career moves & hiring intel)
+  private async fetchMovesStream(): Promise<Signal[]> {
+    try {
+      const articles = await fetchMovesFeed();
+
+      return articles.map((article: GNewsArticle, idx: number) => ({
+        id: `mv_${this.hashString(article.url || String(idx))}_${idx}`,
+        source: 'NEWS' as const,
+        sourceTag: 'MOVE' as SourceTag,
+        priority: this.detectPriority(article.title ?? ''),
+        headline: article.title ?? 'UNKNOWN',
+        timestamp: new Date(article.publishedAt),
+        url: article.url,
+        author: article.source?.name ?? 'eFinancialCareers',
+      }));
+    } catch (error) {
+      console.error('[ORCHESTRATOR] Moves fetch failed:', error);
       return [];
     }
   }
@@ -125,15 +156,16 @@ class DataOrchestrator {
   async fetchAllStreams(): Promise<OrchestratorResult> {
     const status: StreamStatus = { twitter: 'OFFLINE', news: 'OFFLINE' };
 
-    const [twitterSignals, newsSignals] = await Promise.all([
+    const [twitterSignals, newsSignals, movesSignals] = await Promise.all([
       this.fetchTwitterStream(),
       this.fetchNewsStream(),
+      this.fetchMovesStream(),
     ]);
 
     if (twitterSignals.length > 0) status.twitter = 'ONLINE';
-    if (newsSignals.length > 0) status.news = 'ONLINE';
+    if (newsSignals.length > 0 || movesSignals.length > 0) status.news = 'ONLINE';
 
-    const merged = [...twitterSignals, ...newsSignals];
+    const merged = [...twitterSignals, ...newsSignals, ...movesSignals];
     const signals = this.deduplicateAndSort(merged);
 
     return { signals, status };
