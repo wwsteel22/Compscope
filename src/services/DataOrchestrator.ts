@@ -17,7 +17,7 @@ import {
 // ═══════════════════════════════════════════════════════════════════════════════
 // CLASSIFICATION CONSTANTS
 // ═══════════════════════════════════════════════════════════════════════════════
-const HEDGE_FUNDS = ['Millennium', 'Citadel', 'Point72', 'Balyasny', 'Brevan Howard', 'Rokos', 'Capula', 'Eisler', 'ExodusPoint', 'Schonfeld', 'BlueCrest', 'D.E. Shaw', 'Two Sigma', 'Bridgewater'];
+const HEDGE_FUNDS = ['Millennium', 'Millennium Management', 'Citadel', 'Point72', 'Balyasny', 'Brevan Howard', 'Rokos', 'Capula', 'Eisler', 'ExodusPoint', 'Schonfeld', 'BlueCrest', 'D.E. Shaw', 'DE Shaw', 'Two Sigma', 'Bridgewater', 'Jane Street', 'Hudson River', 'Squarepoint', 'Man Group', 'Marshall Wace', 'Elliott', 'Sculptor', 'Magnetar', 'Anchorage'];
 const INVESTMENT_BANKS = ['Goldman Sachs', 'JP Morgan', 'JPMorgan', 'Morgan Stanley', 'Barclays', 'Deutsche Bank', 'BNP Paribas', 'UBS', 'SocGen', 'HSBC', 'Citi', 'Bank of America', 'Credit Suisse', 'Nomura'];
 const BREAKING_KEYWORDS = ['BREAKING', 'ALERT', 'EXCLUSIVE', 'URGENT', 'JUST IN', 'FLASH'];
 const MOVE_KEYWORDS = ['hired', 'hires', 'joins', 'joined', 'leaves', 'left', 'exit', 'exits', 'poached', 'departed', 'departs', 'appointed', 'promoted', 'recruits', 'recruited', 'MD', 'managing director', 'head of', 'chief'];

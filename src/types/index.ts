@@ -23,6 +23,7 @@ export interface GNewsArticle {
   source: {
     name: string;
   };
+  author?: string;
 }
 
 export interface GNewsResponse {

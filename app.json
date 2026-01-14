@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "BondScope",
-    "slug": "BondScope",
+    "name": "CompScope",
+    "slug": "CompScope",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -24,18 +24,19 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png",
+      "favicon": "./public/icons/icon-192x192.png",
       "bundler": "metro",
       "output": "single",
-      "name": "BondScope",
-      "shortName": "BondScope",
-      "description": "Real-time FICC & hedge fund intelligence",
+      "name": "CompScope",
+      "shortName": "CompScope",
+      "description": "Real-time FICC & hedge fund market intelligence",
       "backgroundColor": "#000000",
       "themeColor": "#32CD32",
       "display": "standalone",
       "orientation": "portrait",
       "startUrl": "/",
-      "scope": "/"
+      "scope": "/",
+      "prefer_related_applications": false
     }
   }
 }

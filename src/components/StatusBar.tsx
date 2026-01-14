@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Activity, ShieldCheck, ShieldOff, Zap, Star, List, BarChart3, DollarSign } from 'lucide-react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import { Activity, ShieldCheck, ShieldOff, Zap, Star, List, BarChart3, DollarSign, Home } from 'lucide-react-native';
 import { StreamStatus, FilterMode } from '../types';
 
 interface StatusBarProps {
@@ -15,6 +15,7 @@ interface StatusBarProps {
   showPulse: boolean;
   onCompToggle: () => void;
   showComp: boolean;
+  onHomePress: () => void;
 }
 
 const COLORS = {
@@ -39,6 +40,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   showPulse,
   onCompToggle,
   showComp,
+  onHomePress,
 }) => {
   const [blink, setBlink] = useState(true);
 
@@ -79,7 +81,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         </View>
 
         <View style={styles.centerSection}>
-          <Text style={styles.title}>BONDSCOPE v2.1</Text>
+          <Text style={styles.title}>COMPSCOPE v2.1</Text>
           <View style={styles.streamStatus}>
             <Text style={styles.streamLabel}>TW:</Text>
             <View style={[styles.statusDot, { backgroundColor: status.twitter === 'ONLINE' ? COLORS.lime : COLORS.red }]} />
@@ -104,23 +106,19 @@ export const StatusBar: React.FC<StatusBarProps> = ({
       </View>
 
       {/* WATCHLIST CONTROLS */}
-      <View style={styles.watchlistBar}>
-        <Pressable style={styles.filterToggle} onPress={onFilterToggle}>
-          {isWatchlistMode ? (
-            <Star size={12} color={COLORS.lime} fill={COLORS.lime} />
-          ) : (
-            <List size={12} color={COLORS.dimGray} />
-          )}
-          <Text style={[styles.filterText, isWatchlistMode && styles.filterTextActive]}>
-            {isWatchlistMode ? 'WATCHLIST' : 'ALL'}
-          </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.watchlistBar}
+        style={styles.watchlistBarScroll}
+      >
+        <Pressable
+          style={[styles.homeButton, !showPulse && !showComp && styles.homeButtonActive]}
+          onPress={onHomePress}
+        >
+          <Home size={12} color={!showPulse && !showComp ? COLORS.cyan : COLORS.dimGray} />
+          <Text style={[styles.homeButtonText, !showPulse && !showComp && styles.homeButtonTextActive]}>HOME</Text>
         </Pressable>
-
-        {watchlistMatchCount > 0 && (
-          <View style={styles.matchBadge}>
-            <Text style={styles.matchCount}>{watchlistMatchCount} MATCHES</Text>
-          </View>
-        )}
 
         <Pressable style={[styles.pulseButton, showPulse && styles.pulseButtonActive]} onPress={onPulseToggle}>
           <BarChart3 size={12} color={showPulse ? COLORS.magenta : COLORS.dimGray} />
@@ -132,11 +130,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           <Text style={[styles.compButtonText, showComp && styles.compButtonTextActive]}>COMP</Text>
         </Pressable>
 
-        <Pressable style={styles.watchlistButton} onPress={onWatchlistOpen}>
-          <Star size={12} color={COLORS.lime} />
-          <Text style={styles.watchlistButtonText}>EDIT</Text>
-        </Pressable>
-      </View>
+      </ScrollView>
     </View>
   );
 };
@@ -237,15 +231,18 @@ const styles = StyleSheet.create({
     color: '#696969',
     marginTop: 1,
   },
-  watchlistBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  watchlistBarScroll: {
     borderTopWidth: 1,
     borderTopColor: '#1a1a1a',
     backgroundColor: '#050505',
+  },
+  watchlistBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 8,
+    minWidth: '100%',
   },
   filterToggle: {
     flexDirection: 'row',
@@ -336,5 +333,27 @@ const styles = StyleSheet.create({
   },
   compButtonTextActive: {
     color: '#32CD32',
+  },
+  homeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: '#333',
+  },
+  homeButtonActive: {
+    borderColor: '#00FFFF',
+    backgroundColor: '#0a1a1a',
+  },
+  homeButtonText: {
+    fontFamily: 'monospace',
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#696969',
+  },
+  homeButtonTextActive: {
+    color: '#00FFFF',
   },
 });

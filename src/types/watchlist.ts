@@ -1,5 +1,5 @@
 /**
- * BondScope Watchlist Types
+ * CompScope Watchlist Types
  * Personal tracking for firms, keywords, and people
  */
 

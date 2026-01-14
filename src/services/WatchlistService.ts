@@ -1,5 +1,5 @@
 /**
- * BondScope Watchlist Service
+ * CompScope Watchlist Service
  * Manages watchlist CRUD operations and signal matching
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -7,7 +7,7 @@ import { Signal } from '../types';
 import { WatchlistItem, WatchlistItemType, WatchlistMatch } from '../types/watchlist';
 import { TRACKED_FIRMS } from '../api';
 
-const WATCHLIST_CACHE_KEY = 'BONDSCOPE_WATCHLIST';
+const WATCHLIST_CACHE_KEY = 'COMPSCOPE_WATCHLIST';
 
 interface CachedWatchlist {
   items: WatchlistItem[];

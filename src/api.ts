@@ -1,5 +1,5 @@
 /**
- * BondScope API Layer - LIVE DATA FEEDS
+ * CompScope API Layer - LIVE DATA FEEDS
  * Multi-source RSS with automatic fallbacks - NEVER fails
  */
 import { Platform } from 'react-native';
@@ -72,8 +72,10 @@ const MOVES_RSS_SOURCES = [
 // SURVEILLANCE TARGETS
 // ═══════════════════════════════════════════════════════════════════════════════
 export const TRACKED_FIRMS = [
+  // Investment Banks
   'Goldman Sachs',
   'JP Morgan',
+  'JPMorgan',
   'Morgan Stanley',
   'Barclays',
   'Deutsche Bank',
@@ -81,13 +83,35 @@ export const TRACKED_FIRMS = [
   'UBS',
   'SocGen',
   'HSBC',
+  'Citi',
+  'Bank of America',
+  'Nomura',
+  // Hedge Funds
   'Millennium',
+  'Millennium Management',
   'Citadel',
   'Point72',
   'Balyasny',
   'Brevan Howard',
   'Rokos',
   'Capula',
+  'Eisler',
+  'ExodusPoint',
+  'Schonfeld',
+  'BlueCrest',
+  'D.E. Shaw',
+  'DE Shaw',
+  'Two Sigma',
+  'Bridgewater',
+  'Jane Street',
+  'Hudson River',
+  'Squarepoint',
+  'Man Group',
+  'Marshall Wace',
+  'Elliott',
+  'Sculptor',
+  'Magnetar',
+  'Anchorage',
 ];
 
 export const MOVEMENT_KEYWORDS = ['joins', 'leaves', 'hired', 'exit', 'poached', 'appoints', 'names', 'moves'];
@@ -175,6 +199,7 @@ function parseGenericRss(xml: string, sourceName: string): GNewsArticle[] {
     const pubDateMatch = itemContent.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
     const descMatch = itemContent.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/);
     const guidMatch = itemContent.match(/<guid[^>]*>([\s\S]*?)<\/guid>/);
+    const creatorMatch = itemContent.match(/<dc:creator>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/dc:creator>/);
 
     let rawTitle = titleMatch ? stripCDATA(titleMatch[1]).trim() : '';
     const title = decodeHtmlEntities(rawTitle);
@@ -182,14 +207,18 @@ function parseGenericRss(xml: string, sourceName: string): GNewsArticle[] {
     const pubDate = pubDateMatch ? pubDateMatch[1].trim() : new Date().toISOString();
     let rawDesc = descMatch ? stripCDATA(descMatch[1]).replace(/<[^>]*>/g, '').trim() : title;
     const description = decodeHtmlEntities(rawDesc);
+    const author = creatorMatch ? stripCDATA(creatorMatch[1]).trim() : undefined;
 
-    // Determine actual source from URL
+    // Determine actual source from URL (but preserve author-specific source names)
     let actualSource = sourceName;
-    if (link.includes('bloomberg')) actualSource = 'Bloomberg';
-    else if (link.includes('reuters')) actualSource = 'Reuters';
-    else if (link.includes('wsj.com')) actualSource = 'WSJ';
-    else if (link.includes('ft.com')) actualSource = 'FT';
-    else if (link.includes('hedgeweek')) actualSource = 'Hedgeweek';
+    const isAuthorFeed = sourceName.includes(' - ');
+    if (!isAuthorFeed) {
+      if (link.includes('bloomberg')) actualSource = 'Bloomberg';
+      else if (link.includes('reuters')) actualSource = 'Reuters';
+      else if (link.includes('wsj.com')) actualSource = 'WSJ';
+      else if (link.includes('ft.com') || link.includes('fnlondon')) actualSource = 'FN';
+      else if (link.includes('hedgeweek')) actualSource = 'Hedgeweek';
+    }
 
     if (title && title.length > 5) {
       articles.push({
@@ -198,6 +227,7 @@ function parseGenericRss(xml: string, sourceName: string): GNewsArticle[] {
         url: link,
         publishedAt: pubDate,
         source: { name: actualSource },
+        author,
       });
     }
   }
@@ -242,13 +272,15 @@ function parseRssToTweets(xml: string, sourceName: string): ApifyTweet[] {
   const articles = parseGenericRss(xml, sourceName);
   return articles.map((article, index) => {
     const hash = (article.url || article.title).split('').reduce((a, b) => ((a << 5) - a + b.charCodeAt(0)) | 0, 0);
+    // Use dc:creator author if available, otherwise fall back to source name
+    const authorName = article.author || article.source.name;
     return {
       id: `intel_${Math.abs(hash).toString(36)}_${index}`,
       text: article.title,
       url: article.url,
       createdAt: article.publishedAt,
       isReply: false,
-      author: { userName: article.source.name },
+      author: { userName: authorName },
     };
   });
 }

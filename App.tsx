@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, SafeAreaView, Platform, StatusBar as RNStatusBar } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { StatusBar as TerminalStatusBar, LiveFeed, WatchlistModal, MarketPulse, CompNexus } from './src/components';
+import { StatusBar as TerminalStatusBar, LiveFeed, WatchlistModal, MarketPulse, CompNexus, RatesTicker } from './src/components';
 import DataOrchestrator from './src/services/DataOrchestrator';
 import WatchlistService from './src/services/WatchlistService';
 import { getCachedSignals, setCachedSignals } from './src/utils/cache';
@@ -28,6 +29,9 @@ export default function App() {
 
   // Comp Nexus state
   const [showComp, setShowComp] = useState(false);
+
+  // Pull-to-refresh state
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -79,6 +83,12 @@ export default function App() {
     setFilterMode((prev) => (prev === 'ALL' ? 'WATCHLIST' : 'ALL'));
   }, []);
 
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    await fetchData();
+    setIsRefreshing(false);
+  }, [fetchData]);
+
   // Recompute matches when signals or watchlist change
   useEffect(() => {
     const matches = WatchlistService.computeAllMatches(signals, watchlist);
@@ -100,42 +110,48 @@ export default function App() {
   }, [fetchData, loadCachedData, loadWatchlist]);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="light" />
-      <View style={styles.content}>
-        <TerminalStatusBar
-          signalCount={signals.length}
-          status={status}
-          isAuthenticated={DataOrchestrator.isAuthenticated()}
-          filterMode={filterMode}
-          watchlistMatchCount={watchlistMatches.size}
-          onFilterToggle={handleFilterToggle}
-          onWatchlistOpen={() => setWatchlistModalVisible(true)}
-          onPulseToggle={() => { setShowPulse(!showPulse); setShowComp(false); }}
-          showPulse={showPulse}
-          onCompToggle={() => { setShowComp(!showComp); setShowPulse(false); }}
-          showComp={showComp}
-        />
-        {showComp ? (
-          <CompNexus onClose={() => setShowComp(false)} />
-        ) : showPulse ? (
-          <MarketPulse signals={signals} onClose={() => setShowPulse(false)} />
-        ) : (
-          <LiveFeed
-            signals={signals}
-            isLoading={isLoading}
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+        <StatusBar style="light" />
+        <View style={styles.content}>
+          <TerminalStatusBar
+            signalCount={signals.length}
+            status={status}
+            isAuthenticated={DataOrchestrator.isAuthenticated()}
             filterMode={filterMode}
-            watchlistMatches={watchlistMatches}
+            watchlistMatchCount={watchlistMatches.size}
+            onFilterToggle={handleFilterToggle}
+            onWatchlistOpen={() => setWatchlistModalVisible(true)}
+            onPulseToggle={() => { setShowPulse(!showPulse); setShowComp(false); }}
+            showPulse={showPulse}
+            onCompToggle={() => { setShowComp(!showComp); setShowPulse(false); }}
+            showComp={showComp}
+            onHomePress={() => { setShowPulse(false); setShowComp(false); }}
           />
-        )}
-      </View>
-      <WatchlistModal
-        visible={watchlistModalVisible}
-        onClose={() => setWatchlistModalVisible(false)}
-        watchlist={watchlist}
-        onWatchlistChange={handleWatchlistChange}
-      />
-    </SafeAreaView>
+          <RatesTicker />
+          {showComp ? (
+            <CompNexus onClose={() => setShowComp(false)} />
+          ) : showPulse ? (
+            <MarketPulse signals={signals} onClose={() => setShowPulse(false)} />
+          ) : (
+            <LiveFeed
+              signals={signals}
+              isLoading={isLoading}
+              filterMode={filterMode}
+              watchlistMatches={watchlistMatches}
+              onRefresh={handleRefresh}
+              isRefreshing={isRefreshing}
+            />
+          )}
+        </View>
+        <WatchlistModal
+          visible={watchlistModalVisible}
+          onClose={() => setWatchlistModalVisible(false)}
+          watchlist={watchlist}
+          onWatchlistChange={handleWatchlistChange}
+        />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
@@ -143,7 +159,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#000000',
-    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0,
   },
   content: {
     flex: 1,

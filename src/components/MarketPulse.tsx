@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TrendingUp, Users, BarChart3, Zap, X } from 'lucide-react-native';
 import { Signal } from '../types';
 import { TRACKED_FIRMS } from '../api';
@@ -23,6 +24,8 @@ const COLORS = {
 };
 
 export const MarketPulse: React.FC<MarketPulseProps> = ({ signals, onClose }) => {
+  const insets = useSafeAreaInsets();
+
   const analysis = useMemo(() => {
     // Count firm mentions
     const firmCounts: Record<string, number> = {};
@@ -83,7 +86,11 @@ export const MarketPulse: React.FC<MarketPulseProps> = ({ signals, onClose }) =>
   }[analysis.velocity];
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      showsVerticalScrollIndicator={false}
+    >
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <BarChart3 size={18} color={COLORS.lime} />
@@ -204,7 +211,7 @@ export const MarketPulse: React.FC<MarketPulseProps> = ({ signals, onClose }) =>
           {analysis.totalSignals} TOTAL SIGNALS
         </Text>
       </View>
-    </View>
+    </ScrollView>
   );
 };
 

@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Plus, Trash2, Building2, Hash, User } from 'lucide-react-native';
 import { WatchlistItem, WatchlistItemType } from '../types';
 import WatchlistService from '../services/WatchlistService';
@@ -50,6 +51,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
   watchlist,
   onWatchlistChange,
 }) => {
+  const insets = useSafeAreaInsets();
   const [selectedType, setSelectedType] = useState<WatchlistItemType>('FIRM');
   const [inputValue, setInputValue] = useState('');
 
@@ -93,7 +95,11 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
             </Pressable>
           </View>
 
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={styles.content}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+            showsVerticalScrollIndicator={false}
+          >
             {/* Add Custom Section */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>+ ADD CUSTOM</Text>

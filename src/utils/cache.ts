@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Signal } from '../types';
 
-const CACHE_KEY = 'BONDSCOPE_SIGNALS_CACHE';
+const CACHE_KEY = 'COMPSCOPE_SIGNALS_CACHE';
 const MAX_CACHED_ITEMS = 50;
 
 interface CachedData {
